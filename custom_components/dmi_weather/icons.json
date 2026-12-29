@@ -58,6 +58,23 @@
       },
       "lightning_strike_last": {
         "default": "mdi:flash"
+      },
+      "radar_rain_rate": {
+        "default": "mdi:weather-pouring"
+      },
+      "radar_rain_expected": {
+        "default": "mdi:weather-rainy"
+      },
+      "radar_nearest_rain": {
+        "default": "mdi:map-marker-distance"
+      },
+      "radar_rain_speed": {
+        "default": "mdi:weather-windy"
+      }
+    },
+    "image": {
+      "radar_map": {
+        "default": "mdi:radar"
       }
     }
   }

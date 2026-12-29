@@ -25,6 +25,16 @@ CONF_LIGHTNING: Final = "lightning"
 CONF_LIGHTNING_RADIUS: Final = "lightning_radius"
 DEFAULT_LIGHTNING_RADIUS: Final = 50
 
+CONF_RADAR: Final = "radar"
+# How far from the location the radar map reaches (km). Does not affect the sensors.
+CONF_RADAR_RADIUS: Final = "radar_radius"
+DEFAULT_RADAR_RADIUS: Final = 100
+
+# A new radar image comes every 10 minutes; polling every 5 gets it soon after.
+RADAR_UPDATE_INTERVAL: Final = timedelta(minutes=5)
+# Rain moves: older radar images than this say nothing about now.
+RADAR_MAX_AGE: Final = timedelta(minutes=45)
+
 # Lightning: poll interval, and what counts as "thunder here" for the condition.
 LIGHTNING_UPDATE_INTERVAL: Final = timedelta(minutes=5)
 LIGHTNING_NEARBY_KM: Final = 20.0

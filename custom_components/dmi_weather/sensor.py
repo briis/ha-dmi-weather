@@ -26,19 +26,23 @@ from homeassistant.const import (
     UnitOfSpeed,
     UnitOfTemperature,
     UnitOfTime,
+    UnitOfVolumetricFlux,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from pydmi import ATTRIBUTION, Forecast, ForecastHour, Lightning, Strike
+from pydmi.radar import Radar
 
 from .coordinator import (
     DMIConfigEntry,
     DMICoordinator,
     DMILightningCoordinator,
     DMIObservationCoordinator,
+    DMIRadarCoordinator,
 )
 from .entity import DMIEntity, dmi_device_info
 
@@ -213,6 +217,10 @@ async def async_setup_entry(
     if coordinator.lightning is not None:
         async_add_entities(
             DMILightningSensor(coordinator, description) for description in LIGHTNING_SENSORS
+        )
+    if coordinator.radar is not None:
+        async_add_entities(
+            DMIRadarSensor(coordinator, description) for description in RADAR_SENSORS
         )
     if coordinator.observations is not None and not coordinator.observations.no_stations:
         async_add_entities(
@@ -483,3 +491,91 @@ class DMILightningSensor(CoordinatorEntity[DMILightningCoordinator], SensorEntit
                 current_ka=strike.current_ka,
             )
         return attrs
+
+
+# --- rain radar ---------------------------------------------------------------
+
+
+@dataclass(frozen=True, kw_only=True)
+class DMIRadarSensorDescription(SensorEntityDescription):
+    """`value_fn` reads the radar data; `attrs_fn` adds attributes."""
+
+    value_fn: Callable[[Radar], float | int | None]
+    attrs_fn: Callable[[Radar], dict[str, object]] = lambda _: {}
+
+
+RADAR_SENSORS: tuple[DMIRadarSensorDescription, ...] = (
+    DMIRadarSensorDescription(
+        key="radar_rain_rate",
+        translation_key="radar_rain_rate",
+        device_class=SensorDeviceClass.PRECIPITATION_INTENSITY,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfVolumetricFlux.MILLIMETERS_PER_HOUR,
+        suggested_display_precision=1,
+        value_fn=lambda r: r.rain_rate_mmh,
+    ),
+    DMIRadarSensorDescription(
+        key="radar_rain_expected",
+        translation_key="radar_rain_expected",
+        device_class=SensorDeviceClass.DURATION,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
+        value_fn=lambda r: r.rain_expected_in_min(dt_util.utcnow()),
+        attrs_fn=lambda r: {
+            "expected_at": r.rain_expected_at.isoformat() if r.rain_expected_at else None
+        },
+    ),
+    DMIRadarSensorDescription(
+        key="radar_nearest_rain",
+        translation_key="radar_nearest_rain",
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_display_precision=0,
+        value_fn=lambda r: r.nearest_rain_km,
+        attrs_fn=lambda r: {"bearing_deg": r.nearest_rain_bearing_deg},
+    ),
+    DMIRadarSensorDescription(
+        key="radar_rain_speed",
+        translation_key="radar_rain_speed",
+        device_class=SensorDeviceClass.SPEED,
+        state_class=SensorStateClass.MEASUREMENT,
+        native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
+        suggested_display_precision=0,
+        entity_registry_enabled_default=False,
+        value_fn=lambda r: r.motion.speed_kmh if r.motion else None,
+        attrs_fn=lambda r: {"from_deg": r.motion.from_deg if r.motion else None},
+    ),
+)
+
+
+class DMIRadarSensor(CoordinatorEntity[DMIRadarCoordinator], SensorEntity):
+    """Rain at or near the location, from DMI's radars."""
+
+    _attr_attribution = ATTRIBUTION
+    _attr_has_entity_name = True
+    entity_description: DMIRadarSensorDescription
+
+    def __init__(self, forecast: DMICoordinator, description: DMIRadarSensorDescription) -> None:
+        assert forecast.radar is not None
+        super().__init__(forecast.radar)
+        self.entity_description = description
+        self._attr_unique_id = f"{forecast.config_entry.entry_id}_{description.key}"
+        self._attr_device_info = dmi_device_info(forecast)
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.coordinator.current is not None
+
+    @property
+    def native_value(self) -> float | int | None:
+        radar = self.coordinator.current
+        return self.entity_description.value_fn(radar) if radar else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        radar = self.coordinator.current
+        if radar is None:
+            return None
+        return {**self.entity_description.attrs_fn(radar), "observed": radar.time.isoformat()}

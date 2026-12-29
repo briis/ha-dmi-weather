@@ -14,20 +14,24 @@
       },
       "settings": {
         "title": "Settings",
-        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nObservations and lightning are optional. Turn them off if you only want the forecast.",
+        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nObservations, lightning and radar are optional. Turn them off if you only want the forecast.",
         "data": {
           "dmi_url": "Address on dmi.dk",
           "observations": "Observations from DMI weather stations",
           "observations_max_distance": "Max station distance for the weather entity",
           "lightning": "Lightning near the location",
-          "lightning_radius": "Lightning radius"
+          "lightning_radius": "Lightning radius",
+          "radar": "Rain radar",
+          "radar_radius": "Radar map radius"
         },
         "data_description": {
           "dmi_url": "For example {example_url}",
           "observations": "Measured current values from the nearest stations, every 10 minutes",
           "observations_max_distance": "The weather entity uses a measurement only if its station is at most this far away, otherwise the forecast (0-50 km, 0 = forecast only). The observed sensors are not affected.",
           "lightning": "Strikes within the radius, every 5 minutes",
-          "lightning_radius": "How far away strikes are counted (10-300 km)"
+          "lightning_radius": "How far away strikes are counted (10-300 km)",
+          "radar": "Rain at the location, when rain will arrive and an animated map, every 5 minutes. Only where DMI's radars reach (Denmark and nearby).",
+          "radar_radius": "How far from the location the map reaches (25-150 km). Does not affect the sensors."
         }
       }
     },
@@ -401,6 +405,52 @@
             "name": "Current (kA)"
           }
         }
+      },
+      "radar_rain_rate": {
+        "name": "Rain rate (radar)",
+        "state_attributes": {
+          "observed": {
+            "name": "Observed"
+          }
+        }
+      },
+      "radar_rain_expected": {
+        "name": "Rain expected in",
+        "state_attributes": {
+          "expected_at": {
+            "name": "Expected at"
+          },
+          "observed": {
+            "name": "Observed"
+          }
+        }
+      },
+      "radar_nearest_rain": {
+        "name": "Nearest rain",
+        "state_attributes": {
+          "bearing_deg": {
+            "name": "Direction (°)"
+          },
+          "observed": {
+            "name": "Observed"
+          }
+        }
+      },
+      "radar_rain_speed": {
+        "name": "Rain speed",
+        "state_attributes": {
+          "from_deg": {
+            "name": "From direction (°)"
+          },
+          "observed": {
+            "name": "Observed"
+          }
+        }
+      }
+    },
+    "image": {
+      "radar_map": {
+        "name": "Rain radar"
       }
     }
   },
@@ -408,20 +458,24 @@
     "step": {
       "init": {
         "title": "DMI Weather options",
-        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nObservations and lightning are optional. Turn them off if you only want the forecast.",
+        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nObservations, lightning and radar are optional. Turn them off if you only want the forecast.",
         "data": {
           "dmi_url": "Address on dmi.dk",
           "observations": "Observations from DMI weather stations",
           "observations_max_distance": "Max station distance for the weather entity",
           "lightning": "Lightning near the location",
-          "lightning_radius": "Lightning radius"
+          "lightning_radius": "Lightning radius",
+          "radar": "Rain radar",
+          "radar_radius": "Radar map radius"
         },
         "data_description": {
           "dmi_url": "For example {example_url}",
           "observations": "Measured current values from the nearest stations, every 10 minutes",
           "observations_max_distance": "The weather entity uses a measurement only if its station is at most this far away, otherwise the forecast (0-50 km, 0 = forecast only). The observed sensors are not affected.",
           "lightning": "Strikes within the radius, every 5 minutes",
-          "lightning_radius": "How far away strikes are counted (10-300 km)"
+          "lightning_radius": "How far away strikes are counted (10-300 km)",
+          "radar": "Rain at the location, when rain will arrive and an animated map, every 5 minutes. Only where DMI's radars reach (Denmark and nearby).",
+          "radar_radius": "How far from the location the map reaches (25-150 km). Does not affect the sensors."
         }
       }
     },

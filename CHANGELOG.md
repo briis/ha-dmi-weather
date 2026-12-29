@@ -5,6 +5,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+- **Rain radar** from DMI's radars, every 5 minutes, where they reach (Denmark and nearby). New image entity **Rain radar**: an animated map of the last hour, followed by the next hour extrapolated from how the rain moves. New sensors: **Rain expected in** (minutes until rain, up to 2 hours ahead; 0 = raining), **Rain rate (radar)**, **Nearest rain** (distance, with direction) and **Rain speed** (disabled by default).
+- **Settings**: turn the radar on or off, and set how far the map reaches (25–150 km, default 100). Existing installations get the radar turned on.
+
+### Changed
+- Requires `pydmi-weather[radar]==0.6.0`, which also installs `pyfive` to read DMI's radar files.
+
 ## [0.4.2] - 2026-11-17
 
 ### Added

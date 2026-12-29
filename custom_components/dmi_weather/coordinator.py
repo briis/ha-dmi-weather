@@ -21,6 +21,8 @@ from pydmi import (
     Observations,
 )
 from pydmi.client_async import DMIForecastAsync, DMILightningAsync, DMIObservationsAsync
+from pydmi.radar import Radar
+from pydmi.radar_async import DMIRadarAsync
 
 from .const import (
     DOMAIN,
@@ -29,6 +31,8 @@ from .const import (
     LIGHTNING_UPDATE_INTERVAL,
     OBS_UPDATE_INTERVAL,
     PROBABILITY_RETRY_INTERVAL,
+    RADAR_MAX_AGE,
+    RADAR_UPDATE_INTERVAL,
     UPDATE_INTERVAL,
 )
 
@@ -49,6 +53,7 @@ class DMIClients:
     forecast: DMIForecastAsync | None = None
     observations: DMIObservationsAsync | None = None
     lightning: DMILightningAsync | None = None
+    radar: DMIRadarAsync | None = None
 
 
 def get_clients(hass: HomeAssistant, entry: ConfigEntry) -> DMIClients:
@@ -69,6 +74,7 @@ class DMICoordinator(DataUpdateCoordinator[Forecast]):
         self.dmi_url: str = "https://www.dmi.dk"
         self.observations: DMIObservationCoordinator | None = None
         self.lightning: DMILightningCoordinator | None = None
+        self.radar: DMIRadarCoordinator | None = None
         super().__init__(
             hass,
             _LOGGER,
@@ -225,3 +231,47 @@ class DMILightningCoordinator(DataUpdateCoordinator[Lightning]):
             ) from err
         except DMIError as err:
             raise UpdateFailed(f"Error fetching DMI lightning data: {err}") from err
+
+
+class DMIRadarCoordinator(DataUpdateCoordinator[Radar]):
+    """Rain radar around the location, every 5 minutes. Optional.
+
+    Raises DMIInvalidLocationError if the location is outside DMI's radars.
+    """
+
+    config_entry: DMIConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: DMIConfigEntry) -> None:
+        clients = get_clients(hass, entry)
+        if clients.radar is None:
+            clients.radar = DMIRadarAsync(
+                entry.data[CONF_LATITUDE],
+                entry.data[CONF_LONGITUDE],
+                session=async_get_clientsession(hass),
+                update_interval=RADAR_UPDATE_INTERVAL,
+            )
+        self.api = clients.radar
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN}_radar",
+            update_interval=RADAR_UPDATE_INTERVAL,
+        )
+
+    async def _async_update_data(self) -> Radar:
+        try:
+            return await self.api.get_radar()
+        except DMIRateLimitError as err:
+            raise UpdateFailed(
+                f"DMI rate limit reached: {err}", retry_after=err.retry_after
+            ) from err
+        except DMIError as err:
+            raise UpdateFailed(f"Error fetching DMI radar data: {err}") from err
+
+    @property
+    def current(self) -> Radar | None:
+        """The radar data, unless the newest image is too old to mean "now"."""
+        if self.data is None or dt_util.utcnow() - self.data.time > RADAR_MAX_AGE:
+            return None
+        return self.data

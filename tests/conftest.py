@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock, patch
 
+import numpy as np
 import pytest
 
 from pydmi import (
@@ -17,6 +18,7 @@ from pydmi import (
     Strike,
     parse_coverage,
 )
+from pydmi.radar import NODATA, Radar, RadarFrame, RadarGrid, RainMotion
 
 
 @pytest.fixture(autouse=True)
@@ -160,4 +162,46 @@ def _no_real_lightning(request):
     with patch("custom_components.dmi_weather.coordinator.DMILightningAsync") as cls:
         cls.return_value.get_lightning = AsyncMock(side_effect=DMIConnectionError("offline"))
         cls.return_value.radius_km = 50.0
+        yield
+
+
+def make_radar_data(minutes_old: int = 8, frames: int = 7, **values) -> Radar:
+    """Rain 30 km west of the location, moving east at 60 km/h."""
+    now = datetime.now(UTC)
+    # DMI's projection; the location is in the middle of the 800 x 800 pixels.
+    projdef = "+proj=stere +ellps=WGS84 +lat_0=56 +lon_0=10.5666 +lat_ts=56"
+    x, y = RadarGrid(projdef, 0, 0, 1, (1, 1)).to_pixels(55.64, 12.08)
+    grid = RadarGrid(projdef, float(x) - 200_000, 200_000 - float(y), 500.0, (800, 800))
+    images = []
+    for ago in range(frames - 1, -1, -1):
+        raw = np.zeros((800, 800), dtype=np.uint8)
+        raw[390:410, 330 - 20 * ago : 340 - 20 * ago] = 150  # 43 dBZ
+        raw[:, 790:] = NODATA
+        images.append(RadarFrame(now - timedelta(minutes=minutes_old + 10 * ago), raw, 0.5, -32.0))
+    data = {
+        "rain_rate_mmh": 0.0,
+        "nearest_rain_km": 30.0,
+        "nearest_rain_bearing_deg": 271,
+        "motion": RainMotion(60.0, 271, 0.9, vx=2.0, vy=0.0),
+        "rain_expected_at": images[-1].time + timedelta(minutes=30),
+        **values,
+    }
+    return Radar(now, 55.64, 12.08, grid, images, **data)
+
+
+@pytest.fixture
+def mock_radar() -> Generator[AsyncMock]:
+    with patch("custom_components.dmi_weather.coordinator.DMIRadarAsync") as cls:
+        cls.return_value.get_radar = AsyncMock(return_value=make_radar_data())
+        yield cls.return_value
+
+
+@pytest.fixture(autouse=True)
+def _no_real_radar(request):
+    """Tests that don't ask for mock_radar get a radar client that fails."""
+    if "mock_radar" in request.fixturenames:
+        yield
+        return
+    with patch("custom_components.dmi_weather.coordinator.DMIRadarAsync") as cls:
+        cls.return_value.get_radar = AsyncMock(side_effect=DMIConnectionError("offline"))
         yield

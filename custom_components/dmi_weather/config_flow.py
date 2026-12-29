@@ -26,9 +26,12 @@ from .const import (
     CONF_LIGHTNING_RADIUS,
     CONF_OBS_MAX_DISTANCE,
     CONF_OBSERVATIONS,
+    CONF_RADAR,
+    CONF_RADAR_RADIUS,
     DEFAULT_LIGHTNING_RADIUS,
     DEFAULT_NAME,
     DEFAULT_OBS_MAX_DISTANCE,
+    DEFAULT_RADAR_RADIUS,
     DOMAIN,
 )
 from .dmi_link import DMI_DK_PREFIX, is_dmi_url, suggest_dmi_url
@@ -75,6 +78,16 @@ def _settings_schema() -> vol.Schema:
                     mode=selector.NumberSelectorMode.BOX,
                 )
             ),
+            vol.Required(CONF_RADAR, default=True): selector.BooleanSelector(),
+            vol.Required(CONF_RADAR_RADIUS, default=DEFAULT_RADAR_RADIUS): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=25,
+                    max=150,
+                    step=5,
+                    unit_of_measurement="km",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
         }
     )
 
@@ -90,6 +103,8 @@ def _settings_from_input(user_input: dict[str, Any]) -> tuple[dict[str, Any], di
         CONF_OBS_MAX_DISTANCE: int(user_input.get(CONF_OBS_MAX_DISTANCE, DEFAULT_OBS_MAX_DISTANCE)),
         CONF_LIGHTNING: bool(user_input.get(CONF_LIGHTNING, True)),
         CONF_LIGHTNING_RADIUS: int(user_input.get(CONF_LIGHTNING_RADIUS, DEFAULT_LIGHTNING_RADIUS)),
+        CONF_RADAR: bool(user_input.get(CONF_RADAR, True)),
+        CONF_RADAR_RADIUS: int(user_input.get(CONF_RADAR_RADIUS, DEFAULT_RADAR_RADIUS)),
     }, {}
 
 
@@ -183,7 +198,7 @@ class DMIConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class DMIOptionsFlow(OptionsFlowWithReload):
-    """Change the dmi.dk link and turn observations / lightning on or off."""
+    """Change the dmi.dk link and turn optional data on or off."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -204,6 +219,8 @@ class DMIOptionsFlow(OptionsFlowWithReload):
             CONF_OBS_MAX_DISTANCE: opts.get(CONF_OBS_MAX_DISTANCE, DEFAULT_OBS_MAX_DISTANCE),
             CONF_LIGHTNING: opts.get(CONF_LIGHTNING, True),
             CONF_LIGHTNING_RADIUS: opts.get(CONF_LIGHTNING_RADIUS, DEFAULT_LIGHTNING_RADIUS),
+            CONF_RADAR: opts.get(CONF_RADAR, True),
+            CONF_RADAR_RADIUS: opts.get(CONF_RADAR_RADIUS, DEFAULT_RADAR_RADIUS),
         }
         return self.async_show_form(
             step_id="init",
