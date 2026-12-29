@@ -7,6 +7,8 @@ from DMI (Danmarks Meteorologiske Institut). The data comes from DMI's free
 - HARMONIE DINI model: ~2 km grid, hourly steps, ~60 hours ahead, new run every 3 hours
 - No API key needed
 - Hourly and daily forecasts in the weather entity
+- Current conditions measured at the nearest DMI weather stations
+- Lightning strikes near you
 - Separate sensors for the current hour, so DMI can be compared with your own weather station
 - UI setup with a map picker
 - Rain radar with an animated map and minutes until rain (Denmark and nearby)
@@ -18,6 +20,7 @@ from DMI (Danmarks Meteorologiske Institut). The data comes from DMI's free
 > This is a community integration and is not made or endorsed by DMI. The DMI logo is
 > used as the integration's icon to show where the data comes from.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (Home Assistant 2026.11 and later)
@@ -35,6 +38,8 @@ On Home Assistant 2026.1–2026.10, add the same link as a custom repository (ty
 ### Manual
 
 Copy `custom_components/dmi_weather` to `<config>/custom_components/` and restart.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -192,9 +197,11 @@ by everyone. When DMI answers with HTTP 429, the library backs off and keeps ser
 The radar map is drawn from [Natural Earth](https://www.naturalearthdata.com) (public domain) and uses the
 [Noto Sans](https://fonts.google.com/noto) font (SIL Open Font License 1.1).
 
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 ```bash
 pip install -r requirements_test.txt
 pytest
 ```
+<!-- ha-marketplace:exclude-end -->

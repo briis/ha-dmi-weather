@@ -1,7 +1,7 @@
 name: Validate
 
 # Documentation-only changes (*.md) don't trigger a run. The weekly schedule
-# still validates everything, including info.md and README.md.
+# still validates everything, including README.md.
 on:
   push:
     paths-ignore:

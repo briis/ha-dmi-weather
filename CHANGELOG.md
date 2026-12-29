@@ -11,6 +11,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Requires `pydmi-weather[radar]==0.6.0`, which also installs `pyfive` to read DMI's radar files.
+- The Marketplace page leaves out the README's installation and development sections (Home Assistant 2026.12 and later).
+
+### Removed
+- `info.md`: the Marketplace shows the README.
 
 ## [0.4.2] - 2026-11-17
 
