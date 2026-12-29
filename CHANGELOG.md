@@ -13,6 +13,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Requires `pydmi-weather[radar]==0.6.0`, which also installs `pyfive` to read DMI's radar files.
 - The Marketplace page leaves out the README's installation and development sections (Home Assistant 2026.12 and later).
 
+### Fixed
+- Adding a location failed with *Unexpected error from DMI* when DMI answered "Server is busy" (HTTP 429). The location is now added anyway, and Home Assistant keeps trying until DMI answers.
+
 ### Removed
 - `info.md`: the Marketplace shows the README.
 

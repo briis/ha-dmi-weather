@@ -19,7 +19,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry, async_
 
 from custom_components.dmi_weather.const import CONF_DMI_URL, DOMAIN
 from custom_components.dmi_weather.dmi_link import suggest_dmi_url
-from pydmi import DMIConnectionError, DMIInvalidLocationError
+from pydmi import DMIConnectionError, DMIInvalidLocationError, DMIRateLimitError
 
 from .conftest import make_lightning_data, make_observations_data
 
@@ -123,6 +123,24 @@ async def test_config_flow(hass: HomeAssistant, mock_dmi) -> None:
         "radar": True,
         "radar_radius": 100,
     }
+
+
+async def test_config_flow_while_dmi_is_busy(hass: HomeAssistant, mock_dmi) -> None:
+    """HTTP 429 must not stop the setup; Home Assistant retries the entry."""
+    busy = AsyncMock(side_effect=DMIRateLimitError(60))
+    mock_dmi.get_forecast = busy
+    with patch("custom_components.dmi_weather.config_flow.DMIForecastAsync") as flow_cls:
+        flow_cls.return_value.get_forecast = busy
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": "user"})
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_NAME: "Home", CONF_LOCATION: {CONF_LATITUDE: 55.64, CONF_LONGITUDE: 12.08}},
+        )
+        assert result["step_id"] == "settings"
+        result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert result["result"].state is ConfigEntryState.SETUP_RETRY
 
 
 async def test_config_flow_rejects_non_dmi_link(hass: HomeAssistant, mock_dmi) -> None:

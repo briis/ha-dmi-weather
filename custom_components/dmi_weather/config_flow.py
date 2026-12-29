@@ -17,7 +17,12 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
-from pydmi import DMIConnectionError, DMIError, DMIInvalidLocationError
+from pydmi import (
+    DMIConnectionError,
+    DMIError,
+    DMIInvalidLocationError,
+    DMIRateLimitError,
+)
 from pydmi.client_async import DMIForecastAsync
 
 from .const import (
@@ -141,7 +146,12 @@ class DMIConfigFlow(ConfigFlow, domain=DOMAIN):
                     session=async_get_clientsession(self.hass),
                     include_precipitation_probability=False,  # only validating the location
                 )
-                await api.get_forecast()
+                try:
+                    await api.get_forecast()
+                except DMIRateLimitError as err:
+                    # Says nothing about the location, which was checked against the
+                    # model area above. Home Assistant retries once the entry exists.
+                    _LOGGER.info("DMI is busy, adding the location anyway: %s", err)
             except DMIInvalidLocationError:
                 errors["base"] = "invalid_location"
             except DMIConnectionError:
