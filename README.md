@@ -173,8 +173,8 @@ If your dashboards are in YAML mode the card is also loaded by itself.
 
 Without the card, the image entity in a **Picture** card shows the same animation, but it can't be paused.
 
-After a restart, or when **Radar history** is changed, older pictures are fetched six at a time every 5 minutes,
-so 6 hours of history takes about half an hour to fill.
+After a restart, or when **Radar history** is changed, older pictures are fetched a few at a time.
+3 hours of history takes about a minute, 6 hours two to three minutes.
 
 A notification before the rain arrives:
 
@@ -195,7 +195,7 @@ Good to know:
   predicted.
 - Radar shows drizzle and light rain weaker than it is, so the rain rate is often below what a rain gauge measures.
 - Masts and wind turbines can look like rain. They are ignored once the integration has about 3 hours of radar
-  pictures, which it collects during the first half hour after a restart.
+  pictures, which it collects during the first 10-15 minutes after a restart.
 - The radars reach Denmark, southern Sweden and northern Germany. Far outside, the entities are not created.
 
 ## Limitations: forecast length

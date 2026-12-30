@@ -35,6 +35,8 @@ DEFAULT_RADAR_HISTORY: Final = 2
 
 # A new radar image comes every 10 minutes; polling every 5 gets it soon after.
 RADAR_UPDATE_INTERVAL: Final = timedelta(minutes=5)
+# While older radar images are being fetched, a few per update.
+RADAR_FILL_INTERVAL: Final = timedelta(seconds=15)
 # Rain moves: older radar images than this say nothing about now.
 RADAR_MAX_AGE: Final = timedelta(minutes=45)
 

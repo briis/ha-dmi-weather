@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import timedelta
 from http import HTTPStatus
 import io
@@ -12,15 +13,22 @@ from unittest.mock import AsyncMock, patch
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, UrlManager
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from homeassistant.util import dt as dt_util
 from PIL import Image
 import pytest
-from pytest_homeassistant_custom_component.common import MockUser
+from pytest_homeassistant_custom_component.common import MockUser, async_fire_time_changed
 from pytest_homeassistant_custom_component.typing import (
     ClientSessionGenerator,
     WebSocketGenerator,
 )
 
-from custom_components.dmi_weather.const import CONF_DMI_URL, DOMAIN
+from custom_components.dmi_weather.const import (
+    CONF_DMI_URL,
+    DOMAIN,
+    RADAR_FILL_INTERVAL,
+    RADAR_UPDATE_INTERVAL,
+)
+from pydmi import DMIConnectionError
 
 from .conftest import make_radar_data
 from .test_init import _setup
@@ -151,8 +159,8 @@ async def test_history_setting(hass: HomeAssistant, mock_dmi) -> None:
         entry = await _setup(hass)
         assert cls.call_args.kwargs["history"] == timedelta(hours=2)
         # Less than the coordinator's interval, so that no update is skipped.
-        interval = entry.runtime_data.radar.update_interval
-        assert timedelta(minutes=4) < cls.call_args.kwargs["update_interval"] < interval
+        kept = cls.call_args.kwargs["update_interval"]
+        assert timedelta(minutes=4) < kept < RADAR_UPDATE_INTERVAL
 
         async def configure(**settings) -> None:
             flow = await hass.config_entries.options.async_init(entry.entry_id)
@@ -167,6 +175,37 @@ async def test_history_setting(hass: HomeAssistant, mock_dmi) -> None:
         assert cls.call_count == 2
         assert cls.call_args.kwargs["history"] == timedelta(hours=6)
         assert entry.options["radar_history"] == 6
+
+
+async def test_history_fills_quickly(hass: HomeAssistant, mock_dmi, mock_radar) -> None:
+    """Older images come a few per update: ask again soon until there are no more."""
+    everything = make_radar_data(frames=19)
+
+    def images(count: int):
+        return replace(everything, frames=everything.frames[-count:])
+
+    get_radar = mock_radar.get_radar
+    get_radar.return_value = images(2)
+    entry = await _setup(hass)
+    radar = entry.runtime_data.radar
+    assert radar.update_interval == RADAR_FILL_INTERVAL
+    for count in (8, 14, 19):
+        get_radar.return_value = images(count)
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=17))
+        await hass.async_block_till_done()
+        assert len(radar.data.frames) == count
+        get_radar.assert_awaited_with(force=True)
+        assert radar.update_interval == RADAR_FILL_INTERVAL
+    await radar.async_refresh()  # no more images
+    assert radar.update_interval == RADAR_UPDATE_INTERVAL
+    await radar.async_refresh()
+    get_radar.assert_awaited_with(force=False)
+
+    # No hurry when DMI has problems.
+    get_radar.return_value, radar.update_interval = images(2), RADAR_FILL_INTERVAL
+    get_radar.side_effect = DMIConnectionError("offline")
+    await radar.async_refresh()
+    assert radar.update_interval == RADAR_UPDATE_INTERVAL
 
 
 @pytest.mark.parametrize("name", ["dmi-radar-card.js", "radar_map.json"])

@@ -222,8 +222,8 @@ def render_radar(radar: Radar, radius_km: float, tz: tzinfo) -> bytes:
 
     palette = _palette(images[0])
     images = [i.quantize(palette=palette, dither=Image.Dither.NONE) for i in images]
-    # A long history plays faster, so that a round stays within about 10 seconds.
-    normal = max(100, min(300, 7000 // len(images)))
+    # A long history plays faster, so that a round stays within about 15 seconds.
+    normal = max(250, min(450, 11000 // len(images)))
     durations = [1200 if i in (newest, len(images) - 1) else normal for i in range(len(images))]
     out = io.BytesIO()
     images[0].save(

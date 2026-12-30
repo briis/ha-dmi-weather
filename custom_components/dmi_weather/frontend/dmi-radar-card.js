@@ -500,7 +500,7 @@ class DMIRadarCard extends HTMLElement {
     if (!this._playing || !this._visible || document.hidden || !this.isConnected || count < 2) return;
     const frame = this._frames[this._index];
     const pause = frame === this._newest() || this._index === count - 1;
-    const delay = now ? 0 : pause ? 1200 : Math.max(120, Math.min(350, 8000 / count));
+    const delay = now ? 0 : pause ? 1200 : Math.max(250, Math.min(450, 11000 / count));
     this._timer = setTimeout(() => {
       this._index = (this._index + 1) % this._frames.length;
       this._draw();

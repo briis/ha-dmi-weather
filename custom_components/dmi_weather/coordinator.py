@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 import logging
 
 from homeassistant.config_entries import ConfigEntry
@@ -34,6 +34,7 @@ from .const import (
     LIGHTNING_UPDATE_INTERVAL,
     OBS_UPDATE_INTERVAL,
     PROBABILITY_RETRY_INTERVAL,
+    RADAR_FILL_INTERVAL,
     RADAR_MAX_AGE,
     RADAR_UPDATE_INTERVAL,
     UPDATE_INTERVAL,
@@ -240,6 +241,9 @@ class DMILightningCoordinator(DataUpdateCoordinator[Lightning]):
 class DMIRadarCoordinator(DataUpdateCoordinator[Radar]):
     """Rain radar around the location, every 5 minutes. Optional.
 
+    The library fetches older images a few per update. Until they are all there, the
+    updates come quickly, so that the history is complete within a few minutes.
+
     Raises DMIInvalidLocationError if the location is outside DMI's radars.
     """
 
@@ -257,6 +261,7 @@ class DMIRadarCoordinator(DataUpdateCoordinator[Radar]):
                 update_interval=RADAR_UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.radar
+        self._oldest: datetime | None = None  # the first image, last time
         super().__init__(
             hass,
             _LOGGER,
@@ -266,14 +271,20 @@ class DMIRadarCoordinator(DataUpdateCoordinator[Radar]):
         )
 
     async def _async_update_data(self) -> Radar:
+        filling = self.update_interval == RADAR_FILL_INTERVAL
+        self.update_interval = RADAR_UPDATE_INTERVAL  # also after an error
         try:
-            return await self.api.get_radar()
+            radar = await self.api.get_radar(force=filling)
         except DMIRateLimitError as err:
             raise UpdateFailed(
                 f"DMI rate limit reached: {err}", retry_after=err.retry_after
             ) from err
         except DMIError as err:
             raise UpdateFailed(f"Error fetching DMI radar data: {err}") from err
+        if self._oldest is None or radar.frames[0].time < self._oldest:
+            self.update_interval = RADAR_FILL_INTERVAL  # there may be more
+        self._oldest = radar.frames[0].time
+        return radar
 
     @property
     def current(self) -> Radar | None:
