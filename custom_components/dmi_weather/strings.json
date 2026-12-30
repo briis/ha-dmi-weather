@@ -22,7 +22,8 @@
           "lightning": "Lightning near the location",
           "lightning_radius": "Lightning radius",
           "radar": "Rain radar",
-          "radar_radius": "Radar map radius"
+          "radar_radius": "Radar map radius",
+          "radar_history": "Radar history"
         },
         "data_description": {
           "dmi_url": "For example {example_url}",
@@ -31,7 +32,8 @@
           "lightning": "Strikes within the radius, every 5 minutes",
           "lightning_radius": "How far away strikes are counted (10-300 km)",
           "radar": "Rain at the location, when rain will arrive and an animated map, every 5 minutes. Only where DMI's radars reach (Denmark and nearby).",
-          "radar_radius": "How far from the location the map reaches (25-150 km). Does not affect the sensors."
+          "radar_radius": "How far from the location the map reaches (25-150 km). Does not affect the sensors.",
+          "radar_history": "How many hours back the radar map goes (1-6 hours). After a change or a restart, older images are fetched a few at a time."
         }
       }
     },
@@ -466,7 +468,8 @@
           "lightning": "Lightning near the location",
           "lightning_radius": "Lightning radius",
           "radar": "Rain radar",
-          "radar_radius": "Radar map radius"
+          "radar_radius": "Radar map radius",
+          "radar_history": "Radar history"
         },
         "data_description": {
           "dmi_url": "For example {example_url}",
@@ -475,7 +478,8 @@
           "lightning": "Strikes within the radius, every 5 minutes",
           "lightning_radius": "How far away strikes are counted (10-300 km)",
           "radar": "Rain at the location, when rain will arrive and an animated map, every 5 minutes. Only where DMI's radars reach (Denmark and nearby).",
-          "radar_radius": "How far from the location the map reaches (25-150 km). Does not affect the sensors."
+          "radar_radius": "How far from the location the map reaches (25-150 km). Does not affect the sensors.",
+          "radar_history": "How many hours back the radar map goes (1-6 hours). After a change or a restart, older images are fetched a few at a time."
         }
       }
     },

@@ -1,6 +1,6 @@
 """Draws the rain radar around the location as an animated GIF.
 
-The last hour as measured, then the next hour extrapolated from the motion of
+The history as measured, then the next hour extrapolated from the motion of
 the rain. The map is drawn from a bundled outline (Natural Earth, public domain),
 so no map service is contacted. Everything here is blocking: run in an executor.
 """
@@ -50,7 +50,7 @@ _MIN_DBZ = 7
 
 @cache
 def _map_data() -> dict[str, Any]:
-    with (_DIR / "radar_map.json").open(encoding="utf-8") as file:
+    with (_DIR / "frontend" / "radar_map.json").open(encoding="utf-8") as file:
         return json.load(file)
 
 
@@ -157,7 +157,7 @@ def _draw_labels(view: _View) -> Image.Image:
 
 
 def _draw_bar(image: Image.Image, frames: list[RadarFrame], index: int, tz: tzinfo) -> None:
-    """Time of the frame, and where it is between an hour ago and an hour ahead."""
+    """Time of the frame, and where it is in the animation."""
     draw = ImageDraw.Draw(image)
     top = SIZE - _BAR
     draw.rectangle((0, top, SIZE, SIZE), fill=_SEA)
@@ -169,14 +169,15 @@ def _draw_bar(image: Image.Image, frames: list[RadarFrame], index: int, tz: tzin
     middle = top + _BAR // 2
     draw.text((12, middle), label, font=_font(18), anchor="lm", fill=colour)
     draw.text((SIZE - 12, middle), "DMI", font=_font(14), anchor="rm", fill=_TEXT_DIM)
-    left, step = 170, min(24, 340 // len(frames))
+    left, step = 170, min(24, 340 / len(frames))
+    gap = 4 if step > 10 else 2
     for i, other in enumerate(frames):
         x = left + i * step
         fill = _FORECAST if other.forecast else _TEXT
         if i <= index:
-            draw.rectangle((x, middle - 3, x + step - 4, middle + 3), fill=fill)
+            draw.rectangle((x, middle - 3, x + step - gap, middle + 3), fill=fill)
         else:
-            draw.rectangle((x, middle - 1, x + step - 4, middle + 1), fill=_BORDER)
+            draw.rectangle((x, middle - 1, x + step - gap, middle + 1), fill=_BORDER)
 
 
 def _palette(frame: Image.Image) -> Image.Image:
@@ -199,7 +200,7 @@ def _palette(frame: Image.Image) -> Image.Image:
 
 
 def render_radar(radar: Radar, radius_km: float, tz: tzinfo) -> bytes:
-    """Animated GIF of the last hour and, if the motion is known, the next."""
+    """Animated GIF of the history and, if the motion is known, the next hour."""
     view = _View(radar, radius_km)
     base, labels = _draw_map(view), _draw_labels(view)
     frames = [*radar.frames, *radar.forecast_frames()]
@@ -221,7 +222,9 @@ def render_radar(radar: Radar, radius_km: float, tz: tzinfo) -> bytes:
 
     palette = _palette(images[0])
     images = [i.quantize(palette=palette, dither=Image.Dither.NONE) for i in images]
-    durations = [1200 if i in (newest, len(images) - 1) else 300 for i in range(len(images))]
+    # A long history plays faster, so that a round stays within about 10 seconds.
+    normal = max(100, min(300, 7000 // len(images)))
+    durations = [1200 if i in (newest, len(images) - 1) else normal for i in range(len(images))]
     out = io.BytesIO()
     images[0].save(
         out,
@@ -232,4 +235,16 @@ def render_radar(radar: Radar, radius_km: float, tz: tzinfo) -> bytes:
         loop=0,
         optimize=False,
     )
+    return out.getvalue()
+
+
+def frame_png(frame: RadarFrame) -> bytes:
+    """One radar image as a transparent PNG on the radar's own grid, for the card."""
+    table = _colours(frame.dbz_table)
+    table[NODATA] = (128, 128, 128, 80)  # suits both the light and the dark map
+    raw = frame.raw
+    image = Image.frombytes("P", (raw.shape[1], raw.shape[0]), raw.tobytes())
+    image.putpalette(table[:, :3].tobytes())
+    out = io.BytesIO()
+    image.save(out, "PNG", transparency=table[:, 3].tobytes(), compress_level=6)
     return out.getvalue()

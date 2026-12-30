@@ -29,7 +29,7 @@ async def async_setup_entry(
 
 
 class DMIRadarImage(CoordinatorEntity[DMIRadarCoordinator], ImageEntity):
-    """Animated radar map: the last hour, and the next hour if the motion is known."""
+    """Animated radar map: the history, and the next hour if the motion is known."""
 
     _attr_attribution = ATTRIBUTION
     _attr_has_entity_name = True

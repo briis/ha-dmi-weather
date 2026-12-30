@@ -22,7 +22,8 @@
           "lightning": "Lyn nær placeringen",
           "lightning_radius": "Radius for lyn",
           "radar": "Regnradar",
-          "radar_radius": "Radarkortets radius"
+          "radar_radius": "Radarkortets radius",
+          "radar_history": "Radarhistorik"
         },
         "data_description": {
           "dmi_url": "F.eks. {example_url}",
@@ -31,7 +32,8 @@
           "lightning": "Nedslag inden for radius, hvert 5. minut",
           "lightning_radius": "Hvor langt væk nedslag tælles med (10-300 km)",
           "radar": "Regn på stedet, hvornår regnen kommer, og et animeret kort, hvert 5. minut. Kun hvor DMI's radarer når (Danmark og nærmeste omegn).",
-          "radar_radius": "Hvor langt fra stedet kortet rækker (25-150 km). Påvirker ikke sensorerne."
+          "radar_radius": "Hvor langt fra stedet kortet rækker (25-150 km). Påvirker ikke sensorerne.",
+          "radar_history": "Hvor mange timer tilbage radarkortet går (1-6 timer). Efter en ændring eller genstart hentes de ældre billeder lidt ad gangen."
         }
       }
     },
@@ -466,7 +468,8 @@
           "lightning": "Lyn nær placeringen",
           "lightning_radius": "Radius for lyn",
           "radar": "Regnradar",
-          "radar_radius": "Radarkortets radius"
+          "radar_radius": "Radarkortets radius",
+          "radar_history": "Radarhistorik"
         },
         "data_description": {
           "dmi_url": "F.eks. {example_url}",
@@ -475,7 +478,8 @@
           "lightning": "Nedslag inden for radius, hvert 5. minut",
           "lightning_radius": "Hvor langt væk nedslag tælles med (10-300 km)",
           "radar": "Regn på stedet, hvornår regnen kommer, og et animeret kort, hvert 5. minut. Kun hvor DMI's radarer når (Danmark og nærmeste omegn).",
-          "radar_radius": "Hvor langt fra stedet kortet rækker (25-150 km). Påvirker ikke sensorerne."
+          "radar_radius": "Hvor langt fra stedet kortet rækker (25-150 km). Påvirker ikke sensorerne.",
+          "radar_history": "Hvor mange timer tilbage radarkortet går (1-6 timer). Efter en ændring eller genstart hentes de ældre billeder lidt ad gangen."
         }
       }
     },

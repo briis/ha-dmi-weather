@@ -6,15 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Added
-- **Rain radar** from DMI's radars, every 5 minutes, where they reach (Denmark and nearby). New image entity **Rain radar**: an animated map of the last hour, followed by the next hour extrapolated from how the rain moves. New sensors: **Rain expected in** (minutes until rain, up to 2 hours ahead; 0 = raining), **Rain rate (radar)**, **Nearest rain** (distance, with direction) and **Rain speed** (disabled by default).
-- **Settings**: turn the radar on or off, and set how far the map reaches (25–150 km, default 100). Existing installations get the radar turned on.
+- **Rain radar** from DMI's radars, every 5 minutes, where they reach (Denmark and nearby). New image entity **Rain radar**: an animated map of the last hours, followed by the next hour extrapolated from how the rain moves. New sensors: **Rain expected in** (minutes until rain, up to 2 hours ahead; 0 = raining), **Rain rate (radar)**, **Nearest rain** (distance, with direction) and **Rain speed** (disabled by default).
+- **Radar card** for dashboards: the same radar with play/pause, a timeline and zoom. It comes with the integration; add it with **Add card** and search for *DMI Radar*.
+- **Settings**: turn the radar on or off, set how far the map reaches (25–150 km, default 100), and how many hours back it goes (1–6, default 2). Existing installations get the radar turned on.
 
 ### Changed
-- Requires `pydmi-weather[radar]==0.6.0`, which also installs `pyfive` to read DMI's radar files.
+- Requires `pydmi-weather[radar]==0.7.0`, which also installs `pyfive` to read DMI's radar files.
 - The Marketplace page leaves out the README's installation and development sections (Home Assistant 2026.12 and later).
 
 ### Fixed
 - Adding a location failed with *Unexpected error from DMI* when DMI answered "Server is busy" (HTTP 429). The location is now added anyway, and Home Assistant keeps trying until DMI answers.
+- Every second update could be skipped, because Home Assistant sometimes asks a moment before the data counts as old. Observations and lightning could then be twice as old as intended.
 
 ### Removed
 - `info.md`: the Marketplace shows the README.

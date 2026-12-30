@@ -122,6 +122,7 @@ async def test_config_flow(hass: HomeAssistant, mock_dmi) -> None:
         "lightning_radius": 50,
         "radar": True,
         "radar_radius": 100,
+        "radar_history": 2,
     }
 
 

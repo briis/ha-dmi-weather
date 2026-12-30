@@ -12,6 +12,7 @@ from DMI (Danmarks Meteorologiske Institut). The data comes from DMI's free
 - Separate sensors for the current hour, so DMI can be compared with your own weather station
 - UI setup with a map picker
 - Rain radar with an animated map and minutes until rain (Denmark and nearby)
+- Radar card for dashboards, with play/pause, a timeline and zoom
 - English and Danish translations
 
 > Data: DMI, licensed [CC BY 4.0](https://www.dmi.dk/friedata/dokumentation/terms-of-use).
@@ -60,6 +61,7 @@ The second setup step (and later the integration's **Configure** button) has:
 | Lightning radius | 50 km | 10–300 km |
 | Rain radar | on | Radar map and rain sensors, every 5 minutes |
 | Radar map radius | 100 km | 25–150 km. Only the map, not the sensors |
+| Radar history | 2 hours | 1–6 hours. How far back the map and the card go |
 
 Turn observations, lightning and radar off if you only want the forecast. Their entities are then removed and
 nothing is requested from those APIs.
@@ -140,7 +142,7 @@ Every 10 minutes DMI publishes a picture from all its radars, with 500 m between
 
 | Entity | Notes |
 |---|---|
-| Rain radar (image) | Animated map around the location: the last hour, then the next hour (orange time). The ring is your location |
+| Rain radar (image) | Animated map around the location: the last hours (see **Radar history**), then the next hour (orange time). The ring is your location |
 | Rain expected in | Minutes until rain, up to 2 hours ahead. 0 = raining, or due now. Unknown = no rain in sight, or the motion is not clear. Attribute `expected_at` |
 | Rain rate (radar) | mm/h at the location (mean of 1.5 × 1.5 km) |
 | Nearest rain | Distance in km, up to 100 km. 0 = raining. Attribute `bearing_deg` (0 = north) |
@@ -149,7 +151,32 @@ Every 10 minutes DMI publishes a picture from all its radars, with 500 m between
 The sensors have the attribute `observed`: the time of the radar picture, normally 7–17 minutes ago.
 If DMI's newest picture is more than 45 minutes old, the radar entities are unavailable.
 
-To show the map, add a **Picture** card and choose the image entity. A notification before the rain arrives:
+#### Radar card
+
+The integration comes with its own card. Edit a dashboard, choose **Add card**, then **By card**, and search for **DMI Radar**.
+If it isn't there right after installing, reload the page (in the app: close it and open it again).
+
+- Play and pause, and a timeline to go to any picture. The orange part is the next hour.
+- Zoom with the buttons, two fingers, a double-click, or Ctrl/Cmd and the mouse wheel. Move the map with the
+  mouse or two fingers. The round button goes back to your location.
+
+```yaml
+type: custom:dmi-radar-card
+entity: image.dmi_rain_radar
+title: Rain radar   # optional
+radius: 75          # optional, km at start (10-200). Default: the radius in the settings
+autoplay: true      # optional
+```
+
+The pictures come from your own Home Assistant, and the map is included, so no map service is used.
+If your dashboards are in YAML mode the card is also loaded by itself.
+
+Without the card, the image entity in a **Picture** card shows the same animation, but it can't be paused.
+
+After a restart, or when **Radar history** is changed, older pictures are fetched six at a time every 5 minutes,
+so 6 hours of history takes about half an hour to fill.
+
+A notification before the rain arrives:
 
 ```yaml
 triggers:
@@ -189,7 +216,7 @@ onwards. Keep DMI for the next 2½ days, where its 2 km model is at its best.
 
 ## Being kind to the free API
 
-The integration polls the forecast every 30 minutes, the observations every 10 minutes (one request per station, normally two stations, plus the station list once a day) and lightning every 5 minutes. The radar is checked every 5 minutes, and a new picture (about 0.12 MB) is downloaded every 10 minutes. Observations, lightning and radar can be turned off. The model only updates every 3 hours, and DMI's fair use limit is shared
+The integration polls the forecast every 30 minutes, the observations every 10 minutes (one request per station, normally two stations, plus the station list once a day) and lightning every 5 minutes. The radar is checked every 5 minutes, and a new picture (about 0.12 MB) is downloaded every 10 minutes; a longer history only means more pictures after a restart. Observations, lightning and radar can be turned off. The model only updates every 3 hours, and DMI's fair use limit is shared
 by everyone. When DMI answers with HTTP 429, the library backs off and keeps serving the last forecast.
 
 ## Credits

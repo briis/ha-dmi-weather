@@ -32,10 +32,12 @@ from .const import (
     CONF_OBS_MAX_DISTANCE,
     CONF_OBSERVATIONS,
     CONF_RADAR,
+    CONF_RADAR_HISTORY,
     CONF_RADAR_RADIUS,
     DEFAULT_LIGHTNING_RADIUS,
     DEFAULT_NAME,
     DEFAULT_OBS_MAX_DISTANCE,
+    DEFAULT_RADAR_HISTORY,
     DEFAULT_RADAR_RADIUS,
     DOMAIN,
 )
@@ -93,6 +95,17 @@ def _settings_schema() -> vol.Schema:
                     mode=selector.NumberSelectorMode.BOX,
                 )
             ),
+            vol.Required(
+                CONF_RADAR_HISTORY, default=DEFAULT_RADAR_HISTORY
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1,
+                    max=6,
+                    step=1,
+                    unit_of_measurement="h",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
         }
     )
 
@@ -110,6 +123,7 @@ def _settings_from_input(user_input: dict[str, Any]) -> tuple[dict[str, Any], di
         CONF_LIGHTNING_RADIUS: int(user_input.get(CONF_LIGHTNING_RADIUS, DEFAULT_LIGHTNING_RADIUS)),
         CONF_RADAR: bool(user_input.get(CONF_RADAR, True)),
         CONF_RADAR_RADIUS: int(user_input.get(CONF_RADAR_RADIUS, DEFAULT_RADAR_RADIUS)),
+        CONF_RADAR_HISTORY: int(user_input.get(CONF_RADAR_HISTORY, DEFAULT_RADAR_HISTORY)),
     }, {}
 
 
@@ -231,6 +245,7 @@ class DMIOptionsFlow(OptionsFlowWithReload):
             CONF_LIGHTNING_RADIUS: opts.get(CONF_LIGHTNING_RADIUS, DEFAULT_LIGHTNING_RADIUS),
             CONF_RADAR: opts.get(CONF_RADAR, True),
             CONF_RADAR_RADIUS: opts.get(CONF_RADAR_RADIUS, DEFAULT_RADAR_RADIUS),
+            CONF_RADAR_HISTORY: opts.get(CONF_RADAR_HISTORY, DEFAULT_RADAR_HISTORY),
         }
         return self.async_show_form(
             step_id="init",

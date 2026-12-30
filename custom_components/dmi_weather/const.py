@@ -29,6 +29,9 @@ CONF_RADAR: Final = "radar"
 # How far from the location the radar map reaches (km). Does not affect the sensors.
 CONF_RADAR_RADIUS: Final = "radar_radius"
 DEFAULT_RADAR_RADIUS: Final = 100
+# How far back the radar map goes (hours).
+CONF_RADAR_HISTORY: Final = "radar_history"
+DEFAULT_RADAR_HISTORY: Final = 2
 
 # A new radar image comes every 10 minutes; polling every 5 gets it soon after.
 RADAR_UPDATE_INTERVAL: Final = timedelta(minutes=5)
@@ -43,6 +46,9 @@ LIGHTNING_RECENT: Final = timedelta(minutes=15)
 # HARMONIE runs every 3 hours. Polling every 30 minutes picks up a new run
 # within half an hour and keeps the load on DMI's free API negligible.
 UPDATE_INTERVAL: Final = timedelta(minutes=30)
+# Home Assistant may update up to a second early. The clients keep their data for this
+# much less than the interval, or such an update would get the old data once more.
+UPDATE_MARGIN: Final = timedelta(seconds=30)
 
 # If a forecast update fails, keep showing the last good forecast for up to this
 # long, and retry this often until an update succeeds.

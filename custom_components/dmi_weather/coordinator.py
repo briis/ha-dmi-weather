@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import timedelta
 import logging
 
 from homeassistant.config_entries import ConfigEntry
@@ -25,6 +26,8 @@ from pydmi.radar import Radar
 from pydmi.radar_async import DMIRadarAsync
 
 from .const import (
+    CONF_RADAR_HISTORY,
+    DEFAULT_RADAR_HISTORY,
     DOMAIN,
     FORECAST_MAX_STALE,
     FORECAST_RETRY_INTERVAL,
@@ -34,6 +37,7 @@ from .const import (
     RADAR_MAX_AGE,
     RADAR_UPDATE_INTERVAL,
     UPDATE_INTERVAL,
+    UPDATE_MARGIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -88,7 +92,7 @@ class DMICoordinator(DataUpdateCoordinator[Forecast]):
                 entry.data[CONF_LATITUDE],
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
-                update_interval=UPDATE_INTERVAL,
+                update_interval=UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.forecast
 
@@ -155,7 +159,7 @@ class DMIObservationCoordinator(DataUpdateCoordinator[Observations | None]):
                 entry.data[CONF_LATITUDE],
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
-                update_interval=OBS_UPDATE_INTERVAL,
+                update_interval=OBS_UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.observations
         self.no_stations = False
@@ -218,7 +222,7 @@ class DMILightningCoordinator(DataUpdateCoordinator[Lightning]):
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
                 radius_km=radius_km,
-                update_interval=LIGHTNING_UPDATE_INTERVAL,
+                update_interval=LIGHTNING_UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.lightning
 
@@ -243,12 +247,14 @@ class DMIRadarCoordinator(DataUpdateCoordinator[Radar]):
 
     def __init__(self, hass: HomeAssistant, entry: DMIConfigEntry) -> None:
         clients = get_clients(hass, entry)
-        if clients.radar is None:
+        history = timedelta(hours=entry.options.get(CONF_RADAR_HISTORY, DEFAULT_RADAR_HISTORY))
+        if clients.radar is None or clients.radar.history != history:
             clients.radar = DMIRadarAsync(
                 entry.data[CONF_LATITUDE],
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
-                update_interval=RADAR_UPDATE_INTERVAL,
+                history=history,
+                update_interval=RADAR_UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.radar
         super().__init__(

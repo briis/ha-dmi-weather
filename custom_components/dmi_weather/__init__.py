@@ -7,8 +7,9 @@ import logging
 
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.typing import ConfigType
 
 from pydmi import DMIInvalidLocationError
 
@@ -21,6 +22,7 @@ from .const import (
     CONF_RADAR,
     DEFAULT_LIGHTNING_RADIUS,
     DEFAULT_OBS_MAX_DISTANCE,
+    DOMAIN,
     REFRESH_INTERVAL,
 )
 from .coordinator import (
@@ -33,10 +35,20 @@ from .coordinator import (
     get_clients,
 )
 from .dmi_link import suggest_dmi_url
+from .radar_card import async_register_radar_card
 
 _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS: list[Platform] = [Platform.IMAGE, Platform.SENSOR, Platform.WEATHER]
+
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Make the radar card available on dashboards."""
+    await async_register_radar_card(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: DMIConfigEntry) -> bool:
