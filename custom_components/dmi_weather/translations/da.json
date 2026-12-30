@@ -14,9 +14,10 @@
       },
       "settings": {
         "title": "Indstillinger",
-        "description": "Enhedens \"Besøg\"-knap åbner denne side på dmi.dk, hvor DMI's længere prognose også findes. Den er udfyldt med det nærmeste sted. Vil du bruge et andet sted, så find det på dmi.dk og indsæt adressen her. Lad feltet være tomt for at bruge det nærmeste sted.\n\nObservationer, lyn og radar er valgfrie. Slå dem fra, hvis du kun vil have prognosen.",
+        "description": "Enhedens \"Besøg\"-knap åbner denne side på dmi.dk, hvor DMI's længere prognose også findes. Den er udfyldt med det nærmeste sted. Vil du bruge et andet sted, så find det på dmi.dk og indsæt adressen her. Lad feltet være tomt for at bruge det nærmeste sted.\n\nVælg herunder, hvad du vil have. Slå resten fra: så fjernes entiteterne, og der hentes ikke data til dem fra DMI.",
         "data": {
           "dmi_url": "Adresse på dmi.dk",
+          "forecast": "Prognose og vejr-entitet",
           "observations": "Observationer fra DMI's vejrstationer",
           "observations_max_distance": "Maks. stationsafstand for vejr-entiteten",
           "lightning": "Lyn nær placeringen",
@@ -27,6 +28,7 @@
         },
         "data_description": {
           "dmi_url": "F.eks. {example_url}",
+          "forecast": "Vejr-entiteten og alle prognosesensorer, hvert 30. minut. Slå den fra, hvis du kun vil have observationer, lyn eller radar.",
           "observations": "Målte aktuelle værdier fra de nærmeste stationer, hvert 10. minut",
           "observations_max_distance": "Vejr-entiteten bruger kun en måling, hvis stationen højst er så langt væk, ellers prognosen (0-50 km, 0 = kun prognose). Målt-sensorerne påvirkes ikke.",
           "lightning": "Nedslag inden for radius, hvert 5. minut",
@@ -41,7 +43,8 @@
       "cannot_connect": "Kunne ikke forbinde til DMI",
       "invalid_location": "Placeringen ligger uden for DMI's prognosemodel",
       "unknown": "Uventet fejl fra DMI",
-      "invalid_url": "Adressen skal starte med {dmi_prefix}"
+      "invalid_url": "Adressen skal starte med {dmi_prefix}",
+      "nothing_selected": "Slå mindst én af prognose, observationer, lyn og radar til"
     },
     "abort": {
       "already_configured": "Denne placering er allerede konfigureret"
@@ -460,9 +463,10 @@
     "step": {
       "init": {
         "title": "DMI Vejr indstillinger",
-        "description": "Enhedens \"Besøg\"-knap åbner denne side på dmi.dk, hvor DMI's længere prognose også findes. Den er udfyldt med det nærmeste sted. Vil du bruge et andet sted, så find det på dmi.dk og indsæt adressen her. Lad feltet være tomt for at bruge det nærmeste sted.\n\nObservationer, lyn og radar er valgfrie. Slå dem fra, hvis du kun vil have prognosen.",
+        "description": "Enhedens \"Besøg\"-knap åbner denne side på dmi.dk, hvor DMI's længere prognose også findes. Den er udfyldt med det nærmeste sted. Vil du bruge et andet sted, så find det på dmi.dk og indsæt adressen her. Lad feltet være tomt for at bruge det nærmeste sted.\n\nVælg herunder, hvad du vil have. Slå resten fra: så fjernes entiteterne, og der hentes ikke data til dem fra DMI.",
         "data": {
           "dmi_url": "Adresse på dmi.dk",
+          "forecast": "Prognose og vejr-entitet",
           "observations": "Observationer fra DMI's vejrstationer",
           "observations_max_distance": "Maks. stationsafstand for vejr-entiteten",
           "lightning": "Lyn nær placeringen",
@@ -473,6 +477,7 @@
         },
         "data_description": {
           "dmi_url": "F.eks. {example_url}",
+          "forecast": "Vejr-entiteten og alle prognosesensorer, hvert 30. minut. Slå den fra, hvis du kun vil have observationer, lyn eller radar.",
           "observations": "Målte aktuelle værdier fra de nærmeste stationer, hvert 10. minut",
           "observations_max_distance": "Vejr-entiteten bruger kun en måling, hvis stationen højst er så langt væk, ellers prognosen (0-50 km, 0 = kun prognose). Målt-sensorerne påvirkes ikke.",
           "lightning": "Nedslag inden for radius, hvert 5. minut",
@@ -484,7 +489,8 @@
       }
     },
     "error": {
-      "invalid_url": "Adressen skal starte med {dmi_prefix}"
+      "invalid_url": "Adressen skal starte med {dmi_prefix}",
+      "nothing_selected": "Slå mindst én af prognose, observationer, lyn og radar til"
     }
   }
 }

@@ -58,7 +58,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DMIConfigEntry) -> bool:
     coordinator.dmi_url = entry.options.get(CONF_DMI_URL) or await hass.async_add_executor_job(
         suggest_dmi_url, entry.data[CONF_LATITUDE], entry.data[CONF_LONGITUDE]
     )
-    await coordinator.async_config_entry_first_refresh()
+    if coordinator.has_forecast:
+        await coordinator.async_config_entry_first_refresh()
     # Observations, lightning and radar are optional (options, default on). A failure
     # in one of them must not stop the forecast, so no first_refresh here.
     if entry.options.get(CONF_OBSERVATIONS, True):
@@ -80,6 +81,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: DMIConfigEntry) -> bool:
             await coordinator.radar.async_refresh()
     # Sources turned off: drop their clients so turning them on again starts fresh.
     clients = get_clients(hass, entry)
+    if not coordinator.has_forecast:
+        clients.forecast = None
     if coordinator.observations is None:
         clients.observations = None
     if coordinator.lightning is None:
@@ -116,17 +119,16 @@ def _remove_disabled_entities(
     hass: HomeAssistant, entry: DMIConfigEntry, coordinator: DMICoordinator
 ) -> None:
     """Remove entities of data sources that are turned off (or do not cover the location)."""
-    remove_prefixes: list[str] = []
-    if coordinator.observations is None or coordinator.observations.no_stations:
-        remove_prefixes.append(f"{entry.entry_id}_observed_")
-    if coordinator.lightning is None:
+    observations = coordinator.observations
+    in_use = {
+        f"{entry.entry_id}_observed_": observations is not None and not observations.no_stations,
         # Only the strike sensors - not the forecast's "lightning_probability".
-        remove_prefixes.append(f"{entry.entry_id}_lightning_strike")
-    if coordinator.radar is None:
-        remove_prefixes.append(f"{entry.entry_id}_radar_")
-    if not remove_prefixes:
-        return
+        f"{entry.entry_id}_lightning_strike": coordinator.lightning is not None,
+        f"{entry.entry_id}_radar_": coordinator.radar is not None,
+    }
     registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
-        if entity.unique_id.startswith(tuple(remove_prefixes)):
+        source = next((p for p in in_use if entity.unique_id.startswith(p)), None)
+        # All others are the forecast's.
+        if not (coordinator.has_forecast if source is None else in_use[source]):
             registry.async_remove(entity.entity_id)

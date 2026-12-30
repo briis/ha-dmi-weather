@@ -55,6 +55,7 @@ The second setup step (and later the integration's **Configure** button) has:
 | Setting | Default | |
 |---|---|---|
 | Address on dmi.dk | nearest place | Link for the device's **Visit** button (see below) |
+| Forecast and weather entity | on | The weather entity and the forecast sensors, every 30 minutes |
 | Observations from DMI weather stations | on | Measured current values, every 10 minutes |
 | Max station distance for the weather entity | 50 km | 0–50 km. Farther stations are ignored by the weather entity, which uses the forecast instead. 0 = forecast only |
 | Lightning near the location | on | Strikes within the radius, every 5 minutes |
@@ -63,8 +64,11 @@ The second setup step (and later the integration's **Configure** button) has:
 | Radar map radius | 100 km | 25–150 km. Only the map, not the sensors |
 | Radar history | 2 hours | 1–6 hours. How far back the map and the card go |
 
-Turn observations, lightning and radar off if you only want the forecast. Their entities are then removed and
-nothing is requested from those APIs.
+Turn off what you don't need. Its entities are then removed and nothing is requested from DMI for it. At least one
+of forecast, observations, lightning and radar must be on.
+
+**Only the rain radar?** If you already have another weather integration, turn everything off except **Rain radar**.
+You then get the radar map, the radar card and the rain sensors that belong to the radar.
 
 ### Link to dmi.dk
 
@@ -222,7 +226,8 @@ installation or how often you restart.
 
 - **Right after a restart or installation** the integration can show *Failed setup, will retry* and
   *DMI rate limit reached*. All its entities, including the radar, are unavailable until DMI answers. Home Assistant
-  keeps trying by itself, so there is nothing to do but wait.
+  keeps trying by itself, so there is nothing to do but wait. With **Forecast and weather entity** turned off, the
+  other data does not wait for the forecast service.
 - **While it is running** you normally don't notice: the last forecast is kept for up to 6 hours.
 
 ## Being kind to the free API

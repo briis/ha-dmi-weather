@@ -27,6 +27,7 @@ from pydmi.client_async import DMIForecastAsync
 
 from .const import (
     CONF_DMI_URL,
+    CONF_FORECAST,
     CONF_LIGHTNING,
     CONF_LIGHTNING_RADIUS,
     CONF_OBS_MAX_DISTANCE,
@@ -61,6 +62,7 @@ def _settings_schema() -> vol.Schema:
     return vol.Schema(
         {
             vol.Optional(CONF_DMI_URL): URL_SELECTOR,
+            vol.Required(CONF_FORECAST, default=True): selector.BooleanSelector(),
             vol.Required(CONF_OBSERVATIONS, default=True): selector.BooleanSelector(),
             vol.Required(
                 CONF_OBS_MAX_DISTANCE, default=DEFAULT_OBS_MAX_DISTANCE
@@ -115,8 +117,12 @@ def _settings_from_input(user_input: dict[str, Any]) -> tuple[dict[str, Any], di
     url = (user_input.get(CONF_DMI_URL) or "").strip()
     if url and not is_dmi_url(url):
         return {}, {CONF_DMI_URL: "invalid_url"}
+    sources = (CONF_FORECAST, CONF_OBSERVATIONS, CONF_LIGHTNING, CONF_RADAR)
+    if not any(user_input.get(source, True) for source in sources):
+        return {}, {"base": "nothing_selected"}
     return {
         CONF_DMI_URL: url,  # empty = use the suggestion
+        CONF_FORECAST: bool(user_input.get(CONF_FORECAST, True)),
         CONF_OBSERVATIONS: bool(user_input.get(CONF_OBSERVATIONS, True)),
         CONF_OBS_MAX_DISTANCE: int(user_input.get(CONF_OBS_MAX_DISTANCE, DEFAULT_OBS_MAX_DISTANCE)),
         CONF_LIGHTNING: bool(user_input.get(CONF_LIGHTNING, True)),
@@ -239,6 +245,7 @@ class DMIOptionsFlow(OptionsFlowWithReload):
         )
         current = {
             CONF_DMI_URL: url,
+            CONF_FORECAST: opts.get(CONF_FORECAST, True),
             CONF_OBSERVATIONS: opts.get(CONF_OBSERVATIONS, True),
             CONF_OBS_MAX_DISTANCE: opts.get(CONF_OBS_MAX_DISTANCE, DEFAULT_OBS_MAX_DISTANCE),
             CONF_LIGHTNING: opts.get(CONF_LIGHTNING, True),

@@ -213,7 +213,8 @@ async def async_setup_entry(
 ) -> None:
     """Set up DMI sensors."""
     coordinator = entry.runtime_data
-    async_add_entities(DMISensor(coordinator, description) for description in SENSORS)
+    if coordinator.has_forecast:
+        async_add_entities(DMISensor(coordinator, description) for description in SENSORS)
     if coordinator.lightning is not None:
         async_add_entities(
             DMILightningSensor(coordinator, description) for description in LIGHTNING_SENSORS

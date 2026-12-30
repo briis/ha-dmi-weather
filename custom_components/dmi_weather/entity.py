@@ -18,7 +18,7 @@ def dmi_device_info(coordinator: DMICoordinator) -> DeviceInfo:
         identifiers={(DOMAIN, entry.entry_id)},
         name=entry.title,
         manufacturer=MANUFACTURER,
-        model=MODEL,
+        model=MODEL if coordinator.has_forecast else None,
         entry_type=DeviceEntryType.SERVICE,
         configuration_url=coordinator.dmi_url,
     )

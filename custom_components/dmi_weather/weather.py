@@ -32,7 +32,8 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up the DMI weather entity."""
-    async_add_entities([DMIWeather(entry.runtime_data)])
+    if entry.runtime_data.has_forecast:
+        async_add_entities([DMIWeather(entry.runtime_data)])
 
 
 class DMIWeather(DMIEntity, SingleCoordinatorWeatherEntity[DMICoordinator]):

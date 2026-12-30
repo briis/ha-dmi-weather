@@ -14,6 +14,7 @@ CONF_DMI_URL: Final = "dmi_url"
 
 # Optional data sources (options). Both on by default; existing entries without
 # the option behave as "on".
+CONF_FORECAST: Final = "forecast"  # default on; off = only the other sources
 CONF_OBSERVATIONS: Final = "observations"
 # Farthest station whose measurements the weather entity may use (km). Beyond it
 # the weather entity uses the forecast; the "observed" sensors are unaffected.

@@ -14,9 +14,10 @@
       },
       "settings": {
         "title": "Settings",
-        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nObservations, lightning and radar are optional. Turn them off if you only want the forecast.",
+        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nChoose what you want below. Turn off the rest: its entities are removed, and nothing is requested from DMI for it.",
         "data": {
           "dmi_url": "Address on dmi.dk",
+          "forecast": "Forecast and weather entity",
           "observations": "Observations from DMI weather stations",
           "observations_max_distance": "Max station distance for the weather entity",
           "lightning": "Lightning near the location",
@@ -27,6 +28,7 @@
         },
         "data_description": {
           "dmi_url": "For example {example_url}",
+          "forecast": "The weather entity and all forecast sensors, every 30 minutes. Turn it off if you only want observations, lightning or radar.",
           "observations": "Measured current values from the nearest stations, every 10 minutes",
           "observations_max_distance": "The weather entity uses a measurement only if its station is at most this far away, otherwise the forecast (0-50 km, 0 = forecast only). The observed sensors are not affected.",
           "lightning": "Strikes within the radius, every 5 minutes",
@@ -41,7 +43,8 @@
       "cannot_connect": "Could not connect to DMI",
       "invalid_location": "The location is outside DMI's forecast model area",
       "unknown": "Unexpected error from DMI",
-      "invalid_url": "The address must start with {dmi_prefix}"
+      "invalid_url": "The address must start with {dmi_prefix}",
+      "nothing_selected": "Turn on at least one of forecast, observations, lightning and radar"
     },
     "abort": {
       "already_configured": "This location is already configured"
@@ -460,9 +463,10 @@
     "step": {
       "init": {
         "title": "DMI Weather options",
-        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nObservations, lightning and radar are optional. Turn them off if you only want the forecast.",
+        "description": "The device's \"Visit\" button opens this page on dmi.dk, which also has DMI's longer forecast. It is pre-filled with the nearest place. To use another place, find it on dmi.dk and paste the address here. Leave empty to use the nearest place.\n\nChoose what you want below. Turn off the rest: its entities are removed, and nothing is requested from DMI for it.",
         "data": {
           "dmi_url": "Address on dmi.dk",
+          "forecast": "Forecast and weather entity",
           "observations": "Observations from DMI weather stations",
           "observations_max_distance": "Max station distance for the weather entity",
           "lightning": "Lightning near the location",
@@ -473,6 +477,7 @@
         },
         "data_description": {
           "dmi_url": "For example {example_url}",
+          "forecast": "The weather entity and all forecast sensors, every 30 minutes. Turn it off if you only want observations, lightning or radar.",
           "observations": "Measured current values from the nearest stations, every 10 minutes",
           "observations_max_distance": "The weather entity uses a measurement only if its station is at most this far away, otherwise the forecast (0-50 km, 0 = forecast only). The observed sensors are not affected.",
           "lightning": "Strikes within the radius, every 5 minutes",
@@ -484,7 +489,8 @@
       }
     },
     "error": {
-      "invalid_url": "The address must start with {dmi_prefix}"
+      "invalid_url": "The address must start with {dmi_prefix}",
+      "nothing_selected": "Turn on at least one of forecast, observations, lightning and radar"
     }
   }
 }

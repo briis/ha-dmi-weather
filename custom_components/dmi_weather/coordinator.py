@@ -26,6 +26,7 @@ from pydmi.radar import Radar
 from pydmi.radar_async import DMIRadarAsync
 
 from .const import (
+    CONF_FORECAST,
     CONF_RADAR_HISTORY,
     DEFAULT_RADAR_HISTORY,
     DOMAIN,
@@ -71,12 +72,16 @@ def forget_clients(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 class DMICoordinator(DataUpdateCoordinator[Forecast]):
-    """Fetches the DMI forecast for one location."""
+    """Fetches the DMI forecast for one location, and holds the optional sources.
+
+    With the forecast turned off it never updates and has no entities of its own.
+    """
 
     config_entry: DMIConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: DMIConfigEntry) -> None:
         self.dmi_url: str = "https://www.dmi.dk"
+        self.has_forecast: bool = entry.options.get(CONF_FORECAST, True)
         self.observations: DMIObservationCoordinator | None = None
         self.lightning: DMILightningCoordinator | None = None
         self.radar: DMIRadarCoordinator | None = None

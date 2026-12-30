@@ -116,6 +116,7 @@ async def test_config_flow(hass: HomeAssistant, mock_dmi) -> None:
     assert result["data"] == {CONF_LATITUDE: 55.64, CONF_LONGITUDE: 12.08}
     assert result["options"] == {
         CONF_DMI_URL: suggested,
+        "forecast": True,
         "observations": True,
         "observations_max_distance": 50,
         "lightning": True,
@@ -502,3 +503,47 @@ async def test_removing_entry_forgets_clients(hass: HomeAssistant, mock_dmi) -> 
     await hass.config_entries.async_remove(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.entry_id not in hass.data.get(DOMAIN, {})
+
+
+async def test_only_radar(hass: HomeAssistant, mock_dmi, mock_radar) -> None:
+    """The forecast can be turned off, for those with another weather integration."""
+    entry = await _setup(hass)
+    registry = er.async_get(hass)
+    others = {CONF_DMI_URL: "", "observations": False, "lightning": False}
+
+    async def configure(**settings) -> dict:
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            flow["flow_id"], others | settings
+        )
+        await hass.async_block_till_done()
+        return result
+
+    def entities() -> set[str]:
+        prefix = f"{entry.entry_id}_"
+        return {
+            e.unique_id.removeprefix(prefix)
+            for e in er.async_entries_for_config_entry(registry, entry.entry_id)
+        }
+
+    result = await configure(forecast=False, radar=False)
+    assert result["errors"] == {"base": "nothing_selected"}
+
+    # DMI's forecast service being busy must not matter now.
+    mock_dmi.get_forecast.reset_mock()
+    mock_dmi.get_forecast.side_effect = DMIRateLimitError(60)
+    assert (await configure(forecast=False))["type"] is FlowResultType.CREATE_ENTRY
+    assert entry.state is ConfigEntryState.LOADED
+    left = entities()
+    assert "radar_map" in left
+    assert all(key.startswith("radar_") for key in left)
+    assert hass.states.get("weather.dmi_roskilde") is None
+    assert hass.states.get("image.dmi_roskilde_rain_radar").state != "unavailable"
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=40))
+    await hass.async_block_till_done()
+    mock_dmi.get_forecast.assert_not_awaited()
+
+    mock_dmi.get_forecast.side_effect = None
+    await configure(forecast=True)
+    assert hass.states.get("weather.dmi_roskilde") is not None
+    assert "temperature" in entities()
