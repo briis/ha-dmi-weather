@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
 ### Added
 - **Rain radar** from DMI's radars, every 5 minutes, where they reach (Denmark and nearby). New image entity **Rain radar**: an animated map of the last hours, followed by the next hour extrapolated from how the rain moves. New sensors: **Rain expected in** (minutes until rain, up to 2 hours ahead; 0 = raining), **Rain rate (radar)**, **Nearest rain** (distance, with direction) and **Rain speed** (disabled by default).
 - **Radar card** for dashboards: the same radar with play/pause, a timeline and zoom. It comes with the integration; add it with **Add card** and search for *DMI Radar*.
@@ -12,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Requires `pydmi-weather[radar]==0.7.0`, which also installs `pyfive` to read DMI's radar files.
+- The README explains what happens when DMI answers "Server is busy" (HTTP 429).
 - The Marketplace page leaves out the README's installation and development sections (Home Assistant 2026.12 and later).
 
 ### Fixed
@@ -114,7 +117,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - DMI brand assets and attribution (CC BY 4.0) on all entities.
 - Release workflow that attaches `dmi_weather.zip` to each GitHub release, and CI for hassfest, Marketplace validation, tests and Ruff.
 
-[Unreleased]: https://github.com/briis/ha-dmi-weather/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/briis/ha-dmi-weather/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/briis/ha-dmi-weather/compare/v0.4.2...v0.5.0
+[0.4.2]: https://github.com/briis/ha-dmi-weather/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/briis/ha-dmi-weather/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/briis/ha-dmi-weather/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/briis/ha-dmi-weather/compare/v0.2.2...v0.3.0

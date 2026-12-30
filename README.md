@@ -214,6 +214,17 @@ and nothing in the integration can extend it.
 If you need a longer forecast, combine this integration with another weather integration for days 3 and
 onwards. Keep DMI for the next 2½ days, where its 2 km model is at its best.
 
+## When DMI is busy (HTTP 429)
+
+DMI's free forecast service is sometimes overloaded, often for a few minutes at a time. It then answers
+*"Server is busy. Please try again later."* (HTTP 429). This normally comes from DMI's servers, not from your
+installation or how often you restart.
+
+- **Right after a restart or installation** the integration can show *Failed setup, will retry* and
+  *DMI rate limit reached*. All its entities, including the radar, are unavailable until DMI answers. Home Assistant
+  keeps trying by itself, so there is nothing to do but wait.
+- **While it is running** you normally don't notice: the last forecast is kept for up to 6 hours.
+
 ## Being kind to the free API
 
 The integration polls the forecast every 30 minutes, the observations every 10 minutes (one request per station, normally two stations, plus the station list once a day) and lightning every 5 minutes. The radar is checked every 5 minutes, and a new picture (about 0.12 MB) is downloaded every 10 minutes; a longer history only means more pictures after a restart. Observations, lightning and radar can be turned off. The model only updates every 3 hours, and DMI's fair use limit is shared
