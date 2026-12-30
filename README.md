@@ -7,8 +7,12 @@ from DMI (Danmarks Meteorologiske Institut). The data comes from DMI's free
 - HARMONIE DINI model: ~2 km grid, hourly steps, ~60 hours ahead, new run every 3 hours
 - No API key needed
 - Hourly and daily forecasts in the weather entity
+- Current conditions measured at the nearest DMI weather stations
+- Lightning strikes near you
 - Separate sensors for the current hour, so DMI can be compared with your own weather station
 - UI setup with a map picker
+- Rain radar with an animated map and minutes until rain (Denmark and nearby)
+- Radar card for dashboards, with play/pause, a timeline and zoom
 - English and Danish translations
 
 > Data: DMI, licensed [CC BY 4.0](https://www.dmi.dk/friedata/dokumentation/terms-of-use).
@@ -17,6 +21,7 @@ from DMI (Danmarks Meteorologiske Institut). The data comes from DMI's free
 > This is a community integration and is not made or endorsed by DMI. The DMI logo is
 > used as the integration's icon to show where the data comes from.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Marketplace (Home Assistant 2026.11 and later)
@@ -35,6 +40,8 @@ On Home Assistant 2026.1–2026.10, add the same link as a custom repository (ty
 
 Copy `custom_components/dmi_weather` to `<config>/custom_components/` and restart.
 
+<!-- ha-marketplace:exclude-end -->
+
 ## Configuration
 
 Pick a name and a location on the map. The location defaults to your Home Assistant home location. It must be
@@ -48,13 +55,20 @@ The second setup step (and later the integration's **Configure** button) has:
 | Setting | Default | |
 |---|---|---|
 | Address on dmi.dk | nearest place | Link for the device's **Visit** button (see below) |
+| Forecast and weather entity | on | The weather entity and the forecast sensors, every 30 minutes |
 | Observations from DMI weather stations | on | Measured current values, every 10 minutes |
 | Max station distance for the weather entity | 50 km | 0–50 km. Farther stations are ignored by the weather entity, which uses the forecast instead. 0 = forecast only |
 | Lightning near the location | on | Strikes within the radius, every 5 minutes |
 | Lightning radius | 50 km | 10–300 km |
+| Rain radar | on | Radar map and rain sensors, every 5 minutes |
+| Radar map radius | 100 km | 25–150 km. Only the map, not the sensors |
+| Radar history | 2 hours | 1–6 hours. How far back the map and the card go |
 
-Turn observations and lightning off if you only want the forecast. Their sensors are then removed and
-nothing is requested from those APIs.
+Turn off what you don't need. Its entities are then removed and nothing is requested from DMI for it. At least one
+of forecast, observations, lightning and radar must be on.
+
+**Only the rain radar?** If you already have another weather integration, turn everything off except **Rain radar**.
+You then get the radar map, the radar card and the rain sensors that belong to the radar.
 
 ### Link to dmi.dk
 
@@ -126,6 +140,68 @@ last 10 minutes, cloud cover, visibility, wind), with the forecast filling any g
 A strike within 20 km in the last 15 minutes sets the weather entity's condition to *lightning* (or
 *lightning-rainy* if it is raining).
 
+### Rain radar
+
+Every 10 minutes DMI publishes a picture from all its radars, with 500 m between the points.
+
+| Entity | Notes |
+|---|---|
+| Rain radar (image) | Animated map around the location: the last hours (see **Radar history**), then the next hour (orange time). The ring is your location |
+| Rain expected in | Minutes until rain, up to 2 hours ahead. 0 = raining, or due now. Unknown = no rain in sight, or the motion is not clear. Attribute `expected_at` |
+| Rain rate (radar) | mm/h at the location (mean of 1.5 × 1.5 km) |
+| Nearest rain | Distance in km, up to 100 km. 0 = raining. Attribute `bearing_deg` (0 = north) |
+| Rain speed | How fast the rain moves, in km/h. Attribute `from_deg`: where it comes from. Disabled by default |
+
+The sensors have the attribute `observed`: the time of the radar picture, normally 7–17 minutes ago.
+If DMI's newest picture is more than 45 minutes old, the radar entities are unavailable.
+
+#### Radar card
+
+The integration comes with its own card. Edit a dashboard, choose **Add card**, then **By card**, and search for **DMI Radar**.
+If it isn't there right after installing, reload the page (in the app: close it and open it again).
+
+- Play and pause, and a timeline to go to any picture. The orange part is the next hour.
+- Zoom with the buttons, two fingers, a double-click, or Ctrl/Cmd and the mouse wheel. Move the map with the
+  mouse or two fingers. The round button goes back to your location.
+
+```yaml
+type: custom:dmi-radar-card
+entity: image.dmi_rain_radar
+title: Rain radar   # optional
+radius: 75          # optional, km at start (10-200). Default: the radius in the settings
+autoplay: true      # optional
+```
+
+The pictures come from your own Home Assistant, and the map is included, so no map service is used.
+If your dashboards are in YAML mode the card is also loaded by itself.
+
+Without the card, the image entity in a **Picture** card shows the same animation, but it can't be paused.
+
+After a restart, or when **Radar history** is changed, older pictures are fetched a few at a time.
+3 hours of history takes about a minute, 6 hours two to three minutes.
+
+A notification before the rain arrives:
+
+```yaml
+triggers:
+  - trigger: numeric_state
+    entity_id: sensor.dmi_rain_expected_in
+    below: 20
+actions:
+  - action: notify.notify
+    data:
+      message: "Rain in about {{ states('sensor.dmi_rain_expected_in') | int }} minutes"
+```
+
+Good to know:
+
+- The next hour assumes that the rain keeps moving the same way. Showers that form or fade on the way are not
+  predicted.
+- Radar shows drizzle and light rain weaker than it is, so the rain rate is often below what a rain gauge measures.
+- Masts and wind turbines can look like rain. They are ignored once the integration has about 3 hours of radar
+  pictures, which it collects during the first 10-15 minutes after a restart.
+- The radars reach Denmark, southern Sweden and northern Germany. Far outside, the entities are not created.
+
 ## Limitations: forecast length
 
 The forecast covers **about 60 hours (2½ days)**. That is the full length of DMI's HARMONIE DINI model,
@@ -142,14 +218,33 @@ and nothing in the integration can extend it.
 If you need a longer forecast, combine this integration with another weather integration for days 3 and
 onwards. Keep DMI for the next 2½ days, where its 2 km model is at its best.
 
+## When DMI is busy (HTTP 429)
+
+DMI's free forecast service is sometimes overloaded, often for a few minutes at a time. It then answers
+*"Server is busy. Please try again later."* (HTTP 429). This normally comes from DMI's servers, not from your
+installation or how often you restart.
+
+- **Right after a restart or installation** the integration can show *Failed setup, will retry* and
+  *DMI rate limit reached*. All its entities, including the radar, are unavailable until DMI answers. Home Assistant
+  keeps trying by itself, so there is nothing to do but wait. With **Forecast and weather entity** turned off, the
+  other data does not wait for the forecast service.
+- **While it is running** you normally don't notice: the last forecast is kept for up to 6 hours.
+
 ## Being kind to the free API
 
-The integration polls the forecast every 30 minutes, the observations every 10 minutes (one request per station, normally two stations, plus the station list once a day) and lightning every 5 minutes. Observations and lightning can be turned off. The model only updates every 3 hours, and DMI's fair use limit is shared
+The integration polls the forecast every 30 minutes, the observations every 10 minutes (one request per station, normally two stations, plus the station list once a day) and lightning every 5 minutes. The radar is checked every 5 minutes, and a new picture (about 0.12 MB) is downloaded every 10 minutes; a longer history only means more pictures after a restart. Observations, lightning and radar can be turned off. The model only updates every 3 hours, and DMI's fair use limit is shared
 by everyone. When DMI answers with HTTP 429, the library backs off and keeps serving the last forecast.
 
+## Credits
+
+The radar map is drawn from [Natural Earth](https://www.naturalearthdata.com) (public domain) and uses the
+[Noto Sans](https://fonts.google.com/noto) font (SIL Open Font License 1.1).
+
+<!-- ha-marketplace:exclude-start -->
 ## Development
 
 ```bash
 pip install -r requirements_test.txt
 pytest
 ```
+<!-- ha-marketplace:exclude-end -->

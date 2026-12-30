@@ -17,18 +17,29 @@ from homeassistant.helpers import selector
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 import voluptuous as vol
 
-from pydmi import DMIConnectionError, DMIError, DMIInvalidLocationError
+from pydmi import (
+    DMIConnectionError,
+    DMIError,
+    DMIInvalidLocationError,
+    DMIRateLimitError,
+)
 from pydmi.client_async import DMIForecastAsync
 
 from .const import (
     CONF_DMI_URL,
+    CONF_FORECAST,
     CONF_LIGHTNING,
     CONF_LIGHTNING_RADIUS,
     CONF_OBS_MAX_DISTANCE,
     CONF_OBSERVATIONS,
+    CONF_RADAR,
+    CONF_RADAR_HISTORY,
+    CONF_RADAR_RADIUS,
     DEFAULT_LIGHTNING_RADIUS,
     DEFAULT_NAME,
     DEFAULT_OBS_MAX_DISTANCE,
+    DEFAULT_RADAR_HISTORY,
+    DEFAULT_RADAR_RADIUS,
     DOMAIN,
 )
 from .dmi_link import DMI_DK_PREFIX, is_dmi_url, suggest_dmi_url
@@ -51,6 +62,7 @@ def _settings_schema() -> vol.Schema:
     return vol.Schema(
         {
             vol.Optional(CONF_DMI_URL): URL_SELECTOR,
+            vol.Required(CONF_FORECAST, default=True): selector.BooleanSelector(),
             vol.Required(CONF_OBSERVATIONS, default=True): selector.BooleanSelector(),
             vol.Required(
                 CONF_OBS_MAX_DISTANCE, default=DEFAULT_OBS_MAX_DISTANCE
@@ -75,6 +87,27 @@ def _settings_schema() -> vol.Schema:
                     mode=selector.NumberSelectorMode.BOX,
                 )
             ),
+            vol.Required(CONF_RADAR, default=True): selector.BooleanSelector(),
+            vol.Required(CONF_RADAR_RADIUS, default=DEFAULT_RADAR_RADIUS): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=25,
+                    max=150,
+                    step=5,
+                    unit_of_measurement="km",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
+            vol.Required(
+                CONF_RADAR_HISTORY, default=DEFAULT_RADAR_HISTORY
+            ): selector.NumberSelector(
+                selector.NumberSelectorConfig(
+                    min=1,
+                    max=6,
+                    step=1,
+                    unit_of_measurement="h",
+                    mode=selector.NumberSelectorMode.BOX,
+                )
+            ),
         }
     )
 
@@ -84,12 +117,19 @@ def _settings_from_input(user_input: dict[str, Any]) -> tuple[dict[str, Any], di
     url = (user_input.get(CONF_DMI_URL) or "").strip()
     if url and not is_dmi_url(url):
         return {}, {CONF_DMI_URL: "invalid_url"}
+    sources = (CONF_FORECAST, CONF_OBSERVATIONS, CONF_LIGHTNING, CONF_RADAR)
+    if not any(user_input.get(source, True) for source in sources):
+        return {}, {"base": "nothing_selected"}
     return {
         CONF_DMI_URL: url,  # empty = use the suggestion
+        CONF_FORECAST: bool(user_input.get(CONF_FORECAST, True)),
         CONF_OBSERVATIONS: bool(user_input.get(CONF_OBSERVATIONS, True)),
         CONF_OBS_MAX_DISTANCE: int(user_input.get(CONF_OBS_MAX_DISTANCE, DEFAULT_OBS_MAX_DISTANCE)),
         CONF_LIGHTNING: bool(user_input.get(CONF_LIGHTNING, True)),
         CONF_LIGHTNING_RADIUS: int(user_input.get(CONF_LIGHTNING_RADIUS, DEFAULT_LIGHTNING_RADIUS)),
+        CONF_RADAR: bool(user_input.get(CONF_RADAR, True)),
+        CONF_RADAR_RADIUS: int(user_input.get(CONF_RADAR_RADIUS, DEFAULT_RADAR_RADIUS)),
+        CONF_RADAR_HISTORY: int(user_input.get(CONF_RADAR_HISTORY, DEFAULT_RADAR_HISTORY)),
     }, {}
 
 
@@ -126,7 +166,12 @@ class DMIConfigFlow(ConfigFlow, domain=DOMAIN):
                     session=async_get_clientsession(self.hass),
                     include_precipitation_probability=False,  # only validating the location
                 )
-                await api.get_forecast()
+                try:
+                    await api.get_forecast()
+                except DMIRateLimitError as err:
+                    # Says nothing about the location, which was checked against the
+                    # model area above. Home Assistant retries once the entry exists.
+                    _LOGGER.info("DMI is busy, adding the location anyway: %s", err)
             except DMIInvalidLocationError:
                 errors["base"] = "invalid_location"
             except DMIConnectionError:
@@ -183,7 +228,7 @@ class DMIConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class DMIOptionsFlow(OptionsFlowWithReload):
-    """Change the dmi.dk link and turn observations / lightning on or off."""
+    """Change the dmi.dk link and turn optional data on or off."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
@@ -200,10 +245,14 @@ class DMIOptionsFlow(OptionsFlowWithReload):
         )
         current = {
             CONF_DMI_URL: url,
+            CONF_FORECAST: opts.get(CONF_FORECAST, True),
             CONF_OBSERVATIONS: opts.get(CONF_OBSERVATIONS, True),
             CONF_OBS_MAX_DISTANCE: opts.get(CONF_OBS_MAX_DISTANCE, DEFAULT_OBS_MAX_DISTANCE),
             CONF_LIGHTNING: opts.get(CONF_LIGHTNING, True),
             CONF_LIGHTNING_RADIUS: opts.get(CONF_LIGHTNING_RADIUS, DEFAULT_LIGHTNING_RADIUS),
+            CONF_RADAR: opts.get(CONF_RADAR, True),
+            CONF_RADAR_RADIUS: opts.get(CONF_RADAR_RADIUS, DEFAULT_RADAR_RADIUS),
+            CONF_RADAR_HISTORY: opts.get(CONF_RADAR_HISTORY, DEFAULT_RADAR_HISTORY),
         }
         return self.async_show_form(
             step_id="init",

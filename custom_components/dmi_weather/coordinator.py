@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 import logging
 
 from homeassistant.config_entries import ConfigEntry
@@ -21,15 +22,24 @@ from pydmi import (
     Observations,
 )
 from pydmi.client_async import DMIForecastAsync, DMILightningAsync, DMIObservationsAsync
+from pydmi.radar import Radar
+from pydmi.radar_async import DMIRadarAsync
 
 from .const import (
+    CONF_FORECAST,
+    CONF_RADAR_HISTORY,
+    DEFAULT_RADAR_HISTORY,
     DOMAIN,
     FORECAST_MAX_STALE,
     FORECAST_RETRY_INTERVAL,
     LIGHTNING_UPDATE_INTERVAL,
     OBS_UPDATE_INTERVAL,
     PROBABILITY_RETRY_INTERVAL,
+    RADAR_FILL_INTERVAL,
+    RADAR_MAX_AGE,
+    RADAR_UPDATE_INTERVAL,
     UPDATE_INTERVAL,
+    UPDATE_MARGIN,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -49,6 +59,7 @@ class DMIClients:
     forecast: DMIForecastAsync | None = None
     observations: DMIObservationsAsync | None = None
     lightning: DMILightningAsync | None = None
+    radar: DMIRadarAsync | None = None
 
 
 def get_clients(hass: HomeAssistant, entry: ConfigEntry) -> DMIClients:
@@ -61,14 +72,19 @@ def forget_clients(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 class DMICoordinator(DataUpdateCoordinator[Forecast]):
-    """Fetches the DMI forecast for one location."""
+    """Fetches the DMI forecast for one location, and holds the optional sources.
+
+    With the forecast turned off it never updates and has no entities of its own.
+    """
 
     config_entry: DMIConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: DMIConfigEntry) -> None:
         self.dmi_url: str = "https://www.dmi.dk"
+        self.has_forecast: bool = entry.options.get(CONF_FORECAST, True)
         self.observations: DMIObservationCoordinator | None = None
         self.lightning: DMILightningCoordinator | None = None
+        self.radar: DMIRadarCoordinator | None = None
         super().__init__(
             hass,
             _LOGGER,
@@ -82,7 +98,7 @@ class DMICoordinator(DataUpdateCoordinator[Forecast]):
                 entry.data[CONF_LATITUDE],
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
-                update_interval=UPDATE_INTERVAL,
+                update_interval=UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.forecast
 
@@ -149,7 +165,7 @@ class DMIObservationCoordinator(DataUpdateCoordinator[Observations | None]):
                 entry.data[CONF_LATITUDE],
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
-                update_interval=OBS_UPDATE_INTERVAL,
+                update_interval=OBS_UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.observations
         self.no_stations = False
@@ -212,7 +228,7 @@ class DMILightningCoordinator(DataUpdateCoordinator[Lightning]):
                 entry.data[CONF_LONGITUDE],
                 session=async_get_clientsession(hass),
                 radius_km=radius_km,
-                update_interval=LIGHTNING_UPDATE_INTERVAL,
+                update_interval=LIGHTNING_UPDATE_INTERVAL - UPDATE_MARGIN,
             )
         self.api = clients.lightning
 
@@ -225,3 +241,59 @@ class DMILightningCoordinator(DataUpdateCoordinator[Lightning]):
             ) from err
         except DMIError as err:
             raise UpdateFailed(f"Error fetching DMI lightning data: {err}") from err
+
+
+class DMIRadarCoordinator(DataUpdateCoordinator[Radar]):
+    """Rain radar around the location, every 5 minutes. Optional.
+
+    The library fetches older images a few per update. Until they are all there, the
+    updates come quickly, so that the history is complete within a few minutes.
+
+    Raises DMIInvalidLocationError if the location is outside DMI's radars.
+    """
+
+    config_entry: DMIConfigEntry
+
+    def __init__(self, hass: HomeAssistant, entry: DMIConfigEntry) -> None:
+        clients = get_clients(hass, entry)
+        history = timedelta(hours=entry.options.get(CONF_RADAR_HISTORY, DEFAULT_RADAR_HISTORY))
+        if clients.radar is None or clients.radar.history != history:
+            clients.radar = DMIRadarAsync(
+                entry.data[CONF_LATITUDE],
+                entry.data[CONF_LONGITUDE],
+                session=async_get_clientsession(hass),
+                history=history,
+                update_interval=RADAR_UPDATE_INTERVAL - UPDATE_MARGIN,
+            )
+        self.api = clients.radar
+        self._oldest: datetime | None = None  # the first image, last time
+        super().__init__(
+            hass,
+            _LOGGER,
+            config_entry=entry,
+            name=f"{DOMAIN}_radar",
+            update_interval=RADAR_UPDATE_INTERVAL,
+        )
+
+    async def _async_update_data(self) -> Radar:
+        filling = self.update_interval == RADAR_FILL_INTERVAL
+        self.update_interval = RADAR_UPDATE_INTERVAL  # also after an error
+        try:
+            radar = await self.api.get_radar(force=filling)
+        except DMIRateLimitError as err:
+            raise UpdateFailed(
+                f"DMI rate limit reached: {err}", retry_after=err.retry_after
+            ) from err
+        except DMIError as err:
+            raise UpdateFailed(f"Error fetching DMI radar data: {err}") from err
+        if self._oldest is None or radar.frames[0].time < self._oldest:
+            self.update_interval = RADAR_FILL_INTERVAL  # there may be more
+        self._oldest = radar.frames[0].time
+        return radar
+
+    @property
+    def current(self) -> Radar | None:
+        """The radar data, unless the newest image is too old to mean "now"."""
+        if self.data is None or dt_util.utcnow() - self.data.time > RADAR_MAX_AGE:
+            return None
+        return self.data
